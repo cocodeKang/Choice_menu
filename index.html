@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>단체 메뉴 선택</title>
+<style>
+    body { 
+        font-family: "Apple SD Gothic Neo", Arial, sans-serif; 
+        max-width: 800px; 
+        margin: auto; 
+        padding: 15px;
+        background: #fafafa;
+    }
+    h1, h3 { color: #333; }
+    textarea, select {
+        width: 100%;
+        padding: 12px;
+        margin: 8px 0;
+        font-size: 16px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+    button {
+        width: 100%;
+        padding: 14px;
+        margin: 5px 0;
+        font-size: 18px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    button:hover { background: #0056b3; }
+    .person { margin-bottom: 10px; font-size: 16px; padding: 6px 0; border-bottom: 1px solid #e0e0e0; }
+    .result {
+        margin-top: 20px;
+        padding: 12px;
+        background: #ffffff;
+        border-radius: 6px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        font-size: 16px;
+        line-height: 1.5;
+    }
+    .highlight { color: #007bff; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>🍽 단체 메뉴 선택</h1>
+
+<h3>1. 참가자 명단 입력</h3>
+<textarea id="nameList" rows="4" placeholder="이름을 띄어쓰기 또는 줄바꿈으로 구분"></textarea>
+
+<h3>2. 메뉴 목록 입력</h3>
+<textarea id="menuList" rows="2" placeholder="메뉴명을 띄어쓰기 또는 줄바꿈으로 구분"></textarea>
+
+<p>총 인원: <span id="totalCount" class="highlight">0</span>명</p>
+<button onclick="generateMenuSelectors()">메뉴 선택창 생성</button>
+<button onclick="saveData()">💾 저장하기</button>
+<button onclick="loadData()">📂 불러오기</button>
+
+<div id="menuSelectionArea"></div>
+
+<h3>3. 결과</h3>
+<button onclick="showResults()">결과 보기</button>
+<div id="resultArea" class="result"></div>
+
+<script>
+let participants = [];
+let menus = [];
+
+function generateMenuSelectors() {
+    const nameText = document.getElementById("nameList").value.trim();
+    const menuText = document.getElementById("menuList").value.trim();
+
+    participants = nameText.split(/\s+/).filter(n => n.length > 0);
+    menus = menuText.split(/\s+/).filter(m => m.length > 0);
+
+    document.getElementById("totalCount").textContent = participants.length;
+
+    let html = "";
+    if (participants.length === 0 || menus.length === 0) {
+        html = "<p style='color:red; font-weight:bold;'>참가자와 메뉴를 모두 입력하세요.</p>";
+    } else {
+        participants.forEach(name => {
+            html += `<div class="person">
+                        <div><strong>${name}</strong></div>
+                        <select id="menu_${name}">
+                            ${menus.map(m => `<option value="${m}">${m}</option>`).join("")}
+                        </select>
+                     </div>`;
+        });
+    }
+    document.getElementById("menuSelectionArea").innerHTML = html;
+}
+
+// 결과 보기
+function showResults() {
+    let orderMap = {};
+    participants.forEach(name => {
+        const selectedMenu = document.getElementById(`menu_${name}`).value;
+        if (!orderMap[selectedMenu]) {
+            orderMap[selectedMenu] = [];
+        }
+        orderMap[selectedMenu].push(name);
+    });
+
+    let resultHTML = "";
+    for (const menu in orderMap) {
+        resultHTML += `<p><strong class="highlight">${menu} (${orderMap[menu].length})</strong> - ${orderMap[menu].join(", ")}</p>`;
+    }
+    document.getElementById("resultArea").innerHTML = resultHTML;
+}
+
+// 저장 기능
+function saveData() {
+    let selections = {};
+    participants.forEach(name => {
+        const menuEl = document.getElementById(`menu_${name}`);
+        selections[name] = menuEl ? menuEl.value : "";
+    });
+
+    const data = {
+        nameList: document.getElementById("nameList").value,
+        menuList: document.getElementById("menuList").value,
+        selections: selections
+    };
+    localStorage.setItem("menuOrderData", JSON.stringify(data));
+    alert("저장 완료!");
+}
+
+// 불러오기 기능
+function loadData() {
+    const data = JSON.parse(localStorage.getItem("menuOrderData"));
+    if (!data) {
+        alert("저장된 데이터가 없습니다.");
+        return;
+    }
+    document.getElementById("nameList").value = data.nameList;
+    document.getElementById("menuList").value = data.menuList;
+
+    generateMenuSelectors();
+
+    // 선택 복원
+    participants.forEach(name => {
+        if (data.selections[name]) {
+            document.getElementById(`menu_${name}`).value = data.selections[name];
+        }
+    });
+    alert("불러오기 완료!");
+}
+</script>
+
+</body>
+</html>
